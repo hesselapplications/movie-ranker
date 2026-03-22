@@ -1,5 +1,5 @@
 <template>
-  <v-app-bar dark color="secondary" app fixed>
+  <v-app-bar dark color="secondary" app fixed :extension-height="$slots.extension ? 48 : 0">
     <v-icon v-if="!isMobile" class="mr-4">mdi-grain</v-icon>
     <slot />
     <v-spacer></v-spacer>
@@ -14,6 +14,9 @@
         <v-btn v-else text :small="isMobile" @click="signIn">Sign In</v-btn>
       </v-toolbar-items>
     </v-fade-transition>
+    <template v-if="$slots.extension" v-slot:extension>
+      <slot name="extension" />
+    </template>
   </v-app-bar>
 </template>
 

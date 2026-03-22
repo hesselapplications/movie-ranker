@@ -16,11 +16,17 @@ function getImageUrl(path) {
 }
 
 export default {
-    searchMovies: _.memoize(async function (title) {
+    async searchMovies(title) {
         const url = `https://api.themoviedb.org/3/search/movie?query=${title}&api_key=${apiKey}`
         const response = await axios.get(url);
         return response.data;
-    }),
+    },
+
+    async searchShows(title) {
+        const url = `https://api.themoviedb.org/3/search/tv?query=${title}&api_key=${apiKey}`
+        const response = await axios.get(url);
+        return response.data;
+    },
 
     getMovie: _.memoize(async function (id) {
         const url = `https://api.themoviedb.org/3/movie/${id}?api_key=${apiKey}`
@@ -33,10 +39,21 @@ export default {
         };
     }),
 
-    async getMovieListId(userId) {
+    getShow: _.memoize(async function (id) {
+        const url = `https://api.themoviedb.org/3/tv/${id}?api_key=${apiKey}`
+        const response = await axios.get(url);
+        const show = response.data;
+        return {
+            posterUrl: getImageUrl(show["poster_path"]),
+            backdropUrl: getImageUrl(show["backdrop_path"]),
+            ...show
+        };
+    }),
+
+    async getListId(userId) {
         const querySnapshot = await getDocs(
             query(
-                collection(db, "lists"), 
+                collection(db, "lists"),
                 where("userId", "==", userId),
                 limit(1)
             )
@@ -46,21 +63,23 @@ export default {
             return querySnapshot.docs[0].id;
 
         } else {
-            const docReference = await this.createMovieList(userId);
+            const docReference = await this.createList(userId);
             return docReference.id;
         }
     },
 
-    async getMovieList(listId) {
+    async getList(listId) {
         const docSnapshot = await getDoc(
             doc(db, "lists", listId)
         )
 
         if (docSnapshot.exists()) {
-            const movieList = docSnapshot.data();
+            const list = docSnapshot.data();
             return {
                 listId: docSnapshot.id,
-                ...movieList
+                showIds: list.showIds ?? [],
+                movieIds: list.movieIds ?? [],
+                ...list
             };
 
         } else {
@@ -68,17 +87,18 @@ export default {
         }
     },
 
-    async createMovieList(userId) {
+    async createList(userId) {
         return await addDoc(collection(db, "lists"), {
             movieIds: [],
+            showIds: [],
             userId: userId
         });
     },
 
-    async updateMovieList(movieList) {
+    async updateList(list) {
         return await updateDoc(
-            doc(db, "lists", movieList.listId), 
-            { movieIds: movieList.movieIds }
+            doc(db, "lists", list.listId),
+            { movieIds: list.movieIds ?? [], showIds: list.showIds ?? [] }
         );
     },
 

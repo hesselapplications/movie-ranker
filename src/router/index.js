@@ -12,16 +12,15 @@ const routes = [
   {
     path: '/lists/:listId',
     props: true,
-    component: () => import("@/views/MovieList.vue"),
+    component: () => import("@/views/RankedList.vue"),
   },
   {
     path: '*',
     beforeEnter: async (to, from, next) => {
       const user = await api.getUser();
       if (user) {
-        const movieListId = await api.getMovieListId(user.uid);
-        next(`/lists/${movieListId}`);
-
+        const listId = await api.getListId(user.uid);
+        next(`/lists/${listId}`);
       } else {
         api.signIn();
       }

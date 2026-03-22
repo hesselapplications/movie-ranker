@@ -6,19 +6,19 @@ Vue.use(Vuex)
 export default new Vuex.Store({
   state: {
     user: null,
-    movieList: null
+    list: null
   },
   mutations: {
     setUser(state, user) {
       state.user = user;
     },
-    setMovieList(state, movieList) {
-      state.movieList = movieList;
+    setList(state, list) {
+      state.list = list;
     }
   },
   getters: {
     isUsersList: state => {
-      return state.user && state.movieList && state.movieList.userId == state.user.uid;
+      return state.user && state.list && state.list.userId == state.user.uid;
     }
   }
 })

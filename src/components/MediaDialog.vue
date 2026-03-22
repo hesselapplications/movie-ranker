@@ -2,24 +2,16 @@
   <v-dialog v-model="dialog" max-width="500" :overlay-opacity="0.8">
     <v-card color="secondary" dark>
       <v-img
-        v-if="movie.backdropUrl"
-        :src="movie.backdropUrl"
+        v-if="item.backdropUrl"
+        :src="item.backdropUrl"
         :aspect-ratio="16 / 9"
       />
 
       <v-card-title class="text-h5 text-truncate d-block pb-0">
-        {{ movie.title }}
+        {{ item.name || item.title }}
       </v-card-title>
 
       <v-card-text class="text-caption pt-2 pb-4">
-        <!-- <span class="amber--text d-inline-flex align-center">
-          <v-icon color="amber" x-small class="mr-1">mdi-star</v-icon>
-          {{ rating }}
-        </span>
-        <span class="ml-3 mr-2">•</span>
-        {{ releaseYear }}
-        <span class="mx-2">•</span>
-        {{ runtime }} -->
         <v-chip
           v-for="({ text, icon, color }, index) in details"
           :key="index"
@@ -35,7 +27,7 @@
       </v-card-text>
 
       <v-card-text class="text-body-2">
-        {{ movie.overview }}
+        {{ item.overview }}
       </v-card-text>
 
       <v-card-actions>
@@ -65,43 +57,47 @@ import moment from "moment";
 export default {
   data() {
     return {
-      movie: {
+      item: {
         genres: [],
-        runtime: 0,
-        release_date: "",
-        vote_average: 0,
+        overview: "",
       },
+      type: "movie",
       dialog: false,
     };
   },
   computed: {
     ...mapGetters(["isUsersList"]),
     rating() {
-      return (this.movie["vote_average"] / 2).toFixed(1);
+      return (this.item["vote_average"] / 2).toFixed(1);
     },
     releaseYear() {
-      return this.movie["release_date"].substring(0, 4);
+      const date = this.item["first_air_date"] || this.item["release_date"];
+      return date ? date.substring(0, 4) : null;
     },
     runtime() {
-      const duration = moment.duration(this.movie.runtime, "minutes");
-      return `${duration.get("hours")}h ${duration.get("minutes")}m`;
+      if (this.type === "show") {
+        const minutes = this.item["episode_run_time"]?.[0];
+        if (!minutes) return null;
+        const duration = moment.duration(minutes, "minutes");
+        return `${duration.get("hours")}h ${duration.get("minutes")}m`;
+      } else {
+        if (!this.item.runtime) return null;
+        const duration = moment.duration(this.item.runtime, "minutes");
+        return `${duration.get("hours")}h ${duration.get("minutes")}m`;
+      }
     },
     details() {
-      return [
-        {
-          text: this.rating,
-          icon: "mdi-star",
-          color: "amber",
-        },
-        {
-          text: this.releaseYear,
-          icon: "mdi-calendar",
-        },
-        {
-          text: this.runtime,
-          icon: "mdi-clock-outline",
-        },
-      ];
+      const chips = [];
+      if (this.item["vote_average"]) {
+        chips.push({ text: this.rating, icon: "mdi-star", color: "amber" });
+      }
+      if (this.releaseYear) {
+        chips.push({ text: this.releaseYear, icon: "mdi-calendar" });
+      }
+      if (this.runtime) {
+        chips.push({ text: this.runtime, icon: "mdi-clock-outline" });
+      }
+      return chips;
     },
   },
   methods: {
@@ -109,13 +105,16 @@ export default {
       this.dialog = false;
     },
     removeFromList() {
-      this.$root.$emit("remove-movie", this.movie.id);
+      this.$root.$emit("remove-item", { id: this.item.id, type: this.type });
       this.close();
     },
   },
   created() {
-    this.$root.$on("movie-clicked", async (id) => {
-      this.movie = await api.getMovie(id);
+    this.$root.$on("item-clicked", async ({ id, type }) => {
+      this.type = type;
+      this.item = type === "show"
+        ? await api.getShow(id)
+        : await api.getMovie(id);
       this.dialog = true;
     });
   },

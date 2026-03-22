@@ -3,7 +3,7 @@
     <v-card
       v-show="loaded"
       :style="`cursor: ${draggable ? 'grab' : 'default'}`"
-      :img="movie.posterUrl"
+      :img="item.posterUrl"
       v-on="$listeners"
       color="accent"
     >
@@ -28,11 +28,15 @@ export default {
     rank: Number,
     id: Number,
     draggable: Boolean,
+    type: {
+      type: String,
+      default: "movie"
+    }
   },
   data() {
     return {
       color: "accent",
-      movie: {},
+      item: {},
       loaded: false,
     };
   },
@@ -41,8 +45,10 @@ export default {
       immediate: true,
       async handler(id) {
         this.loaded = false;
-        this.movie = await api.getMovie(id);
-        const palette = await Vibrant.from(this.movie.posterUrl).getPalette();
+        this.item = this.type === "show"
+          ? await api.getShow(id)
+          : await api.getMovie(id);
+        const palette = await Vibrant.from(this.item.posterUrl).getPalette();
         this.color = palette.DarkMuted.hex;
         this.loaded = true;
       },
